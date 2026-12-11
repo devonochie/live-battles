@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage</title>
+<link rel="stylesheet" href="stage.css">
+<script>
+  if (new URLSearchParams(location.search).get("size") === "1080") document.documentElement.classList.add("fixed");
+</script>
+<script src="../lib/pixi.min.js"></script>
+<script src="../lib/gsap.min.js"></script>
+</head>
+<body>
+<!-- the red boxing glove (faces right; the right-hand glove is the same drawing flipped) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gloveRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6b5e"/><stop offset=".45" stop-color="#e3171f"/><stop offset="1" stop-color="#9b0b17"/>
+    </linearGradient>
+    <linearGradient id="gloveThumb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3171f"/><stop offset="1" stop-color="#8c0a15"/>
+    </linearGradient>
+    <symbol id="gloveArt" viewBox="0 0 230 200">
+      <!-- cuff -->
+      <rect x="6" y="64" width="62" height="86" rx="14" fill="#f6f2ff" stroke="#1a0b45" stroke-width="6"/>
+      <rect x="6" y="92" width="62" height="12" fill="#e3171f"/>
+      <rect x="6" y="112" width="62" height="6" fill="#e3171f"/>
+      <!-- fist -->
+      <path d="M60 72 C58 34 102 12 148 22 C202 33 224 82 212 122 C203 154 174 174 136 172 L60 150 Z"
+            fill="url(#gloveRed)" stroke="#1a0b45" stroke-width="7" stroke-linejoin="round"/>
+      <!-- thumb -->
+      <path d="M92 148 C100 186 160 196 182 160 C152 168 120 162 92 148 Z"
+            fill="url(#gloveThumb)" stroke="#1a0b45" stroke-width="6" stroke-linejoin="round"/>
+      <!-- finger seam + shine -->
+      <path d="M150 44 C176 74 174 114 152 146" fill="none" stroke="#1a0b45" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="124" cy="58" rx="46" ry="15" transform="rotate(-12 124 58)" fill="#fff" fill-opacity=".38"/>
+    </symbol>
+  </defs>
+</svg>
+<main id="stage">
+  <!-- PixiJS puts the studio canvas here -->
+
+  <!-- invisible marker so emoji bursts start from the host -->
+  <div class="hostMark" id="hostMark"></div>
+
+  <div id="liveBadge"><i></i>LIVE</div>
+  <div id="fx"></div>
+
+  <div id="subtitle" data-speaker="">
+    <div id="subName"></div>
+    <div id="subText"></div>
+  </div>
+
+  <div id="topicBar"></div>
+  <div id="giftBanner" class="banner"><span class="gIcon"></span><span class="gText"></span><span class="gCombo"></span></div>
+  <!-- big boost show: glowing X2 / X3, or the two red gloves knocking together (overlay.js showBoost) -->
+  <div id="boostBanner" aria-hidden="true">
+    <div id="bfDim"></div>
+    <div id="bfRays"></div>
+    <div id="bfFlash"></div>
+    <div id="bfStack">
+      <div id="bfWord"></div>
+      <div id="bfSub"></div>
+      <div id="bfGloves">
+        <svg class="glove gl" viewBox="0 0 230 200" aria-hidden="true"><use href="#gloveArt"/></svg>
+        <svg class="glove gr" viewBox="0 0 230 200" aria-hidden="true"><use href="#gloveArt"/></svg>
+        <div id="bfPow">POW!</div>
+      </div>
+    </div>
+    <div id="bfRing"></div>
+    <div id="bfSparks"></div>
+  </div>
+
+  <!-- the two lists: top gifters (left) and top tappers (right). ?board=off hides them -->
+  <aside class="board" id="boardL" data-kind="gifters">
+    <div class="bhead"><span class="bico">&#128081;</span>TOP GIFTERS</div>
+    <div class="blist"></div>
+    <div class="bhint">Send a gift to be #1!</div>
+  </aside>
+  <aside class="board" id="boardR" data-kind="tappers">
+    <div class="bhead"><span class="bico">&#128073;</span>TOP TAPPERS</div>
+    <div class="blist"></div>
+    <div class="bhint">Tap the screen to get here!</div>
+  </aside>
+  <div id="toasts"></div>
+  <div id="chatFeed"></div>
+
+  <!-- lower-third name tag, slides in the first time the host talks -->
+  <div class="lt" id="lt" data-host="hostA"><i></i><div><b></b><small></small></div></div>
+
+  <!-- news ticker along the bottom (?ticker=off hides it) -->
+  <div id="ticker"><span id="tickerTag">LIVE</span><div id="tickerWin"><div id="tickerTrack"></div></div></div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
