@@ -47,7 +47,7 @@ function describeTurn(b) {
     lines.push(`- 1) gift: ${rest.length} more gifts from ${people} other people (${total} diamonds total). Thank them all together in ONE quick line, without listing names`);
   }
   for (const c of b.chats) {
-    const flag = isRepeatRequest(c.text) ? ' [REPEAT REQUEST: do NOT say the word or phrase they asked for, not even once. Either skip this comment completely, or give ONE short roast line about the request (under 10 words) and move on]' : '';
+    const flag = isRepeatRequest(c.text) ? ' [REPEAT REQUEST: do NOT say the word or phrase they asked for, not even once. Either skip this comment completely, or give ONE short funny line about the request (under 10 words) and move on]' : '';
     lines.push(`- 2) chat comment: ${c.name} says "${c.text}"${flag}`);
   }
   if (b.joins.names.length) lines.push(`- 3) just joined: ${listNames(b.joins.names, b.joins.more)}`);
