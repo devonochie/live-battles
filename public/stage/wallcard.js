@@ -1,6 +1,11 @@
 // The Supporter Spotlight card, drawn on the LED wall. fx.js creates this.
-// It is a slim strip along the TOP of the wall: the big host sits in front of the middle of the wall,
-// and the strip stays above the head and well below TikTok's battle bar.
+// Same look as the co-host show (ribbon, marquee bulbs, corner stars, big name, small line under it),
+// made a little smaller so it stays above the big host's head and the two lists.
+//
+// What the card shows (best first):
+//   1. the "thank you" name of the last gift (for a short while, THANK_MS / SPECIAL_MS)
+//   2. the TOP GIFTER of the live, in gold
+//   3. "YOUR NAME HERE / send a 100 coin gift" while nobody has gifted yet
 
 const PINK = 0xff3d9a, YELLOW = 0xffd21f, BLUE = 0x1fd3e0;
 const FONT = "Arial Black, Arial Rounded MT Bold, sans-serif";
@@ -9,59 +14,74 @@ export function createWallCard({ app, led, screen }) {
   const cx = screen.x + screen.w / 2;
 
   // ================= the name card =================
-  const CW = 700, CH = 66;
-  const LABEL_W = 226;                 // pink label on the left ("THANK YOU", "TOP GIFTER")
-  const NAME_W = CW - LABEL_W - 44;    // room for the name
-  const NAME_X = -CW / 2 + LABEL_W + 24 + NAME_W / 2;
+  const CW = 580, CH = 70;
+  const RIBBON_H = 28, RIBBON_OVER = 12;          // the ribbon sticks out above the card
+  const NAME_SIZE = 34;
   const card = new PIXI.Container();
-  card.position.set(cx, screen.y + CH / 2 + 7);
+  card.position.set(cx, screen.y + 4 + RIBBON_OVER + CH / 2);
 
-  card.addChild(new PIXI.Graphics().roundRect(-CW / 2 - 8, -CH / 2 - 8, CW + 16, CH + 16, 28).fill({ color: PINK, alpha: 0.22 }));
-  card.addChild(new PIXI.Graphics().roundRect(-CW / 2, -CH / 2, CW, CH, 22).fill(0x1a0b45).stroke({ width: 5, color: YELLOW }));
-  card.addChild(new PIXI.Graphics().roundRect(-CW / 2 + 10, -CH / 2 + 10, CW - 20, CH - 20, 14).fill(0x2b1270).stroke({ width: 2, color: PINK, alpha: 0.8 }));
+  card.addChild(new PIXI.Graphics().roundRect(-CW / 2 - 10, -CH / 2 - 10, CW + 20, CH + 20, 30).fill({ color: PINK, alpha: 0.22 }));
+  card.addChild(new PIXI.Graphics().roundRect(-CW / 2, -CH / 2, CW, CH, 24).fill(0x1a0b45).stroke({ width: 5, color: YELLOW }));
+  card.addChild(new PIXI.Graphics().roundRect(-CW / 2 + 12, -CH / 2 + 12, CW - 24, CH - 24, 16).fill(0x2b1270).stroke({ width: 2, color: PINK, alpha: 0.8 }));
 
-  // little marquee bulbs along the top and bottom edge
+  // little marquee bulbs around the edge
   const bulbs = [];
-  const nx = 17;
+  const addBulb = (x, y) => {
+    const b = new PIXI.Graphics().circle(0, 0, 3.5).fill(YELLOW);
+    b.position.set(x, y);
+    card.addChild(b);
+    bulbs.push(b);
+  };
+  const nx = 12;
   for (let i = 0; i <= nx; i++) {
     const x = -CW / 2 + 26 + ((CW - 52) * i) / nx;
-    for (const y of [-CH / 2 + 3.5, CH / 2 - 3.5]) {
-      const b = new PIXI.Graphics().circle(0, 0, 3.4).fill(YELLOW);
-      b.position.set(x, y);
-      card.addChild(b);
-      bulbs.push(b);
-    }
+    addBulb(x, -CH / 2 + 5);
+    addBulb(x, CH / 2 - 5);
   }
+  addBulb(-CW / 2 + 5, 0);
+  addBulb(CW / 2 - 5, 0);
 
-  // pink label on the left
-  const label = new PIXI.Graphics().roundRect(-CW / 2 + 14, -CH / 2 + 12, LABEL_W, CH - 24, 17).fill(PINK).stroke({ width: 3, color: 0xffffff });
-  card.addChild(label);
-  const labelText = new PIXI.Text({
-    text: "★ SUPPORTER ★",
-    style: { fontFamily: FONT, fontSize: 21, fontWeight: "900", fill: 0xffffff, letterSpacing: 1 },
+  // corner stars
+  const stars = new PIXI.Graphics();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    stars.star(sx * (CW / 2 - 26), sy * (CH / 2 - 20), 4, 8, 3).fill(YELLOW);
+  }
+  card.addChild(stars);
+
+  // ribbon on top
+  const RW = 330;
+  card.addChild(new PIXI.Graphics().roundRect(-RW / 2, -CH / 2 - RIBBON_OVER, RW, RIBBON_H, RIBBON_H / 2).fill(PINK).stroke({ width: 3, color: 0xffffff }));
+  const ribbonText = new PIXI.Text({
+    text: "★  SUPPORTER SPOTLIGHT  ★",
+    style: { fontFamily: FONT, fontSize: 16, fontWeight: "900", fill: 0xffffff, letterSpacing: 2 },
   });
-  labelText.anchor.set(0.5);
-  labelText.position.set(-CW / 2 + 14 + LABEL_W / 2, 0);
-  card.addChild(labelText);
+  ribbonText.anchor.set(0.5);
+  ribbonText.position.set(0, -CH / 2 - RIBBON_OVER + RIBBON_H / 2);
+  card.addChild(ribbonText);
 
-  const NAME_SIZE = 46;
   const nameText = new PIXI.Text({
     text: "YOUR NAME HERE",
-    // bold and big: a stroke in the fill colour makes the letters even heavier (see setFill)
     style: { fontFamily: FONT, fontSize: NAME_SIZE, fontWeight: "900", fill: 0x8f86c9, align: "center",
-             stroke: { color: 0x8f86c9, width: 3 },
-             dropShadow: { color: PINK, blur: 10, distance: 0, alpha: 1 } },
+             dropShadow: { color: PINK, blur: 12, distance: 0, alpha: 1 } },
   });
   nameText.anchor.set(0.5);
-  nameText.position.set(NAME_X, 1);
+  nameText.position.set(0, -3);
   card.addChild(nameText);
+
+  const subText = new PIXI.Text({
+    text: "send a 100 coin gift",
+    style: { fontFamily: FONT, fontSize: 12, fontWeight: "900", fill: BLUE, letterSpacing: 1 },
+  });
+  subText.anchor.set(0.5);
+  subText.position.set(0, CH / 2 - 14);
+  card.addChild(subText);
 
   led.addChild(card);
 
   // fit the name inside the card
   function fitName(size) {
     nameText.style.fontSize = size;
-    while (nameText.width > NAME_W && size > 18) {
+    while (nameText.width > CW - 90 && size > 18) {
       size -= 2;
       nameText.style.fontSize = size;
     }
@@ -69,30 +89,24 @@ export function createWallCard({ app, led, screen }) {
 
   // sparkles + ring that fly out of the card when a new name lands
   function burst(premium) {
-    const n = premium ? 22 : 12;
+    const n = premium ? 24 : 12;
     const color = premium ? YELLOW : PINK;
     for (let i = 0; i < n; i++) {
       const s = new PIXI.Graphics().star(0, 0, 4, 10, 3).fill(i % 3 ? color : 0xffffff);
-      s.position.set(NAME_X + (Math.random() - 0.5) * 240, (Math.random() - 0.5) * 30);
+      s.position.set((Math.random() - 0.5) * 200, (Math.random() - 0.5) * 40);
       s.rotation = Math.random() * 3;
       card.addChild(s);
-      const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * (premium ? 150 : 100);
+      const a = Math.random() * Math.PI * 2, d = 100 + Math.random() * (premium ? 170 : 110);
       gsap.to(s, { x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d * 0.5, rotation: s.rotation + 3, alpha: 0,
                    duration: 0.9 + Math.random() * 0.6, ease: "power2.out", onComplete: () => s.destroy() });
       gsap.fromTo(s.scale, { x: 0.3, y: 0.3 }, { x: 1.2, y: 1.2, duration: 0.35, ease: "back.out(2)" });
     }
-    const ring = new PIXI.Graphics().roundRect(-CW / 2, -CH / 2, CW, CH, 22).stroke({ width: 7, color });
+    const ring = new PIXI.Graphics().roundRect(-CW / 2, -CH / 2, CW, CH, 24).stroke({ width: 7, color });
     card.addChild(ring);
-    gsap.fromTo(ring.scale, { x: 1, y: 1 }, { x: 1.1, y: 1.6, duration: 0.8, ease: "power2.out" });
+    gsap.fromTo(ring.scale, { x: 1, y: 1 }, { x: 1.14, y: 1.5, duration: 0.8, ease: "power2.out" });
     gsap.to(ring, { alpha: 0, duration: 0.8, ease: "power2.out", onComplete: () => ring.destroy() });
   }
 
-  const setFill = (c) => { nameText.style.fill = c; nameText.style.stroke = { color: c, width: 3 }; };
-
-  // What the card shows (best first):
-  //   1. the "thank you" name of the last gift (for a short while, THANK_MS / SPECIAL_MS)
-  //   2. the TOP GIFTER of the live, in gold
-  //   3. "SEND 100 COINS" while nobody has gifted yet
   const THANK_MS = 12000, SPECIAL_MS = 30000;
   let thanks = null;   // { name, premium }
   let top = null;      // name of the #1 gifter, from the server's board
@@ -101,16 +115,16 @@ export function createWallCard({ app, led, screen }) {
   function render() {
     if (thanks) {
       nameText.text = thanks.name;
-      setFill(thanks.premium ? YELLOW : 0xffffff);
-      labelText.text = thanks.premium ? "★ SPECIAL GIFT ★" : "★ THANK YOU ★";
+      nameText.style.fill = thanks.premium ? YELLOW : 0xffffff;
+      subText.text = thanks.premium ? "★  SPECIAL GIFT  ★" : "THANK YOU!";
     } else if (top) {
       nameText.text = top;
-      setFill(YELLOW);
-      labelText.text = "★ TOP GIFTER ★";
+      nameText.style.fill = YELLOW;
+      subText.text = "★  TOP GIFTER  ★";
     } else {
-      nameText.text = "SEND 100 COINS";
-      setFill(0x8f86c9);
-      labelText.text = "★ SUPPORTER ★";
+      nameText.text = "YOUR NAME HERE";
+      nameText.style.fill = 0x8f86c9;
+      subText.text = "send a 100 coin gift";
     }
     fitName(NAME_SIZE);
   }
@@ -120,7 +134,7 @@ export function createWallCard({ app, led, screen }) {
     burst(premium);
   };
 
-  // name = null puts the card back to the top gifter (or the "send coins" text)
+  // name = null puts the card back to the top gifter (or the "your name here" placeholder)
   function setName(name, { premium = false, silent = false } = {}) {
     const clean = name ? String(name).slice(0, 28) : "";
     clearTimeout(thanksTimer);

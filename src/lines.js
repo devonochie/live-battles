@@ -185,10 +185,10 @@ const START = [
 const MIN1 = ['One minute left! Stay with me!', 'One minute to go! Keep the energy up!'];
 const SEC30 = {
   winning: ['Thirty seconds left! We are ahead, so let us protect it!'],
-  losing: ['Thirty seconds left! We need everything now!', 'Thirty seconds! This is our moment, give me all you have!'],
-  tied: ['Thirty seconds left, and it is close! Every gift counts now!']
+  losing: ['Thirty seconds left! Stay with me, your support means so much.', 'Thirty seconds left! This is our moment, and I am so happy you are here with me!'],
+  tied: ['Thirty seconds left, and it is so close! Your support means the world to me.']
 };
-const SEC10 = ['Ten seconds! Give me everything you have!', 'Ten seconds left! Now, now, now!'];
+const SEC10 = ['Ten seconds! Thank you for being here with me!', 'Ten seconds left! Stay with me, we are almost there!'];
 const SEC5 = ['Five, four, three, two, one!'];
 const END = {
   winning: ['Time is up! I think we did it! Thank you all so much!'],
@@ -207,9 +207,9 @@ const countdown = {
 
 // ======================= battle: boosts =======================
 const BOOST = {
-  glove: ['Glove time! Send the glove right now!', 'The glove is on! Use it now, quickly!', 'Glove is live! Do not wait, send it!'],
-  x2: ['The x2 boost is on! Send your gifts right now!', 'Boost x2 is live! This is the moment, send now!', 'x2 is on! Go, go, go, send your gifts!'],
-  x3: ['Triple boost, x3! Send everything right now!', 'The x3 boost is live! Give it all you have, right now!', 'Boost x3! This is the big moment, send your gifts now!']
+  glove: ['The glove is on! If you would like to help, now is a lovely time.', 'Glove time! If you have one, now is a great moment to use it. Thank you!', 'The glove is live! A little support right now would mean so much.'],
+  x2: ['The x2 boost is on! Any support you send now counts double. Thank you so much!', 'Boost x2 is live! If you would like to support me, now is a lovely time.', 'x2 is on! Every little gift counts double right now. Thank you, you are the best!'],
+  x3: ['Triple boost, x3! Whatever you send now counts three times. Thank you so much!', 'The x3 boost is live! If you would like to help, a small gift now goes a long way.', 'Boost x3! This is a big moment. Thank you to everyone who supports me!']
 };
 function boostCall(kind) {
   const list = BOOST[kind];
@@ -220,12 +220,12 @@ function boostCall(kind) {
 // Nice, a little sarcastic, never shaming. The tone follows the reply style (roast / calm / charming).
 const ASK = {
   roast: [
-    'Not to be dramatic, but we are losing. A tiny rose would fix my whole mood.',
-    'My opponent is smiling right now. Let us fix that with some roses, please.',
-    'I am not begging. I am just standing here, very politely, waiting for roses.',
-    'We are behind. If you can, send a gift. If you can not, a share is just as good.',
-    'The score looks a little sad. Roses are the cure, and I hear they are very pretty.',
-    'I would like to win. My opponent would like to win. Only one of us has you, so please help.'
+    'We are a little behind, but I feel so supported by you. A small rose would make my day.',
+    'Thank you for staying with me tonight. If you would like to support me, a rose would mean a lot.',
+    'If you can, a little gift would make my day. If you can not, a like or a share means just as much.',
+    'You make this live so warm. A tiny rose from you would make me very happy.',
+    'We are behind, but I am happy you are here. If you would like to help, a rose would be so sweet.',
+    'Every one of you matters to me. If you want to support me, even a small gift means so much.'
   ],
   calm: [
     'We are a little behind. If you can, a rose or a gift would really help.',
@@ -237,13 +237,13 @@ const ASK = {
     'You have been so lovely tonight. If you want to help us catch up, a rose would make my day.',
     'I believe in this room. Let us catch up together, one rose at a time.',
     'A little gift from you would mean the world right now. Thank you for being here.',
-    'If you have a rose in your heart, now is the time to send it. I will say thank you very loudly.'
+    'If you have a rose in your heart, I would be so happy to see it. I will say thank you very loudly.'
   ]
 };
 const ASK_FINAL = {
-  roast: ['Last seconds! If you ever wanted to be a hero, this is the moment. Roses, please!'],
-  calm: ['We are almost out of time. Please send what you can now. Thank you so much.'],
-  charming: ['Final stretch, my friends. One last push, and I will remember every one of you.']
+  roast: ['Last seconds! If you would like to support me, a small rose now would mean so much. Thank you!'],
+  calm: ['We are almost out of time. If you would like to support me, anything you can send means a lot. Thank you!'],
+  charming: ['Final stretch, my friends. If you would like to help, I will remember every one of you. Thank you.']
 };
 function giftAsk(style, final) {
   const s = ASK[style] ? style : 'roast';
