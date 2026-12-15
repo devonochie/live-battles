@@ -1,7 +1,8 @@
 const { PERSONAS, EMOTIONS, GESTURES } = require('./personas');
 const { describeTurn } = require('./turn');
 
-// How the host replies (control page: "Reply style"). Used for opponent replies and chat comments.
+// How the host replies to the OPPONENT (control page: "Opponent reply style").
+// It is used for opponent replies only. Chat answers, topics and director jobs use the normal voice.
 const STYLES = {
   roast: 'PLAYFUL SARCASM: quick, cheeky and funny. Joke about the situation, the battle and life, never put down a viewer or the opponent. Warm underneath, so it always feels like play.',
   calm: 'CALM: relaxed, confident and kind. Short, cool answers with a dry smile. No shouting, no heat.',
@@ -29,6 +30,9 @@ const OPPONENT_KINDS = {
   challenge: 'The opponent CHALLENGED you. Accept it with confidence, make it fun, and rally your viewers to help you win.',
   other: 'React to what the opponent said, in one or two quick lines, in your style.'
 };
+
+// The "Hosts ask questions" switch on the control page: when it is OFF this rule is added to every turn.
+const NO_QUESTIONS = 'IMPORTANT RULE (it beats every other instruction): do NOT ask the chat any question. Never tell them to say hi, type, comment, vote or pick a side.';
 
 function describePersona(p) {
   return [
@@ -110,7 +114,7 @@ const defang = s => String(s).replace(/[<>]/g, '');
 
 // input: { mode: 'chat' | 'opponent' | 'topic', host, bundle, opponent: { text, kind }, history, topic, notes, clock, lineCount, battle (mood) }
 function buildTurnPrompt(input) {
-  const { mode = 'chat', bundle, opponent, history = [], topic, notes = [], clock = '', lineCount = 3, battle, style = 'roast' } = input;
+  const { mode = 'chat', bundle, opponent, history = [], topic, notes = [], clock = '', lineCount = 3, battle, style = 'roast', instruction = '', noQuestions = false } = input;
   const recent = history.length ? history.slice(-4).map(l => `You: ${l.text}`).join('\n') : '(nothing yet)';
 
   let todo;
@@ -122,24 +126,40 @@ function buildTurnPrompt(input) {
     activity.push(`- OPPONENT: ${said}`);
   } else if (mode === 'topic') {
     todo = `Say one fresh, short thought, joke or tiny personal story about this topic: ${defang(topic)}. Do not repeat what you said before.`;
+  } else if (mode === 'directed') {
+    // a director job from the control page (talk about this, free talk)
+    todo = defang(instruction) || 'Say something short and funny to your viewers.';
   } else {
     todo = 'Answer EVERY viewer comment below, one at a time, in order, reacting to exactly what that viewer wrote, with their name once inside the sentence. Make each one funny with a friendly joke about the situation, never a put-down, and be warm for kind comments.';
     if (bundle && !bundle.empty) activity.push(defang(describeTurn(bundle)));
   }
   for (const n of notes) activity.push('- ' + defang(n));
 
+  // What the opponent said before in this battle, and how we answered (oldest first).
+  let earlier = '';
+  const oh = mode === 'opponent' ? (input.opponentHistory || []) : [];
+  if (oh.length) {
+    earlier = 'Earlier in this battle (oldest first):\n' + oh.map(e => {
+      const said = e.text ? `"${defang(e.text)}"` : `(a ${e.kind} message, exact words not known)`;
+      return `- Opponent said ${said}. You answered: ${e.reply ? `"${defang(e.reply)}"` : '(you had not answered yet)'}`;
+    }).join('\n') +
+      '\nUse this memory only when it fits: if the opponent repeats themselves, contradicts themselves, or you can call back to an earlier moment, say so in a friendly, funny way ("you said that already"). Never repeat an earlier answer and do not force a callback.';
+  }
+
   const n = Math.max(1, lineCount);
   return [
     clock ? `Real date and time right now: ${clock}. Use this for "today", "tonight" and day names. Never guess the day.` : '',
     `Battle situation: ${moodText(battle)}`,
-    `Reply style: ${STYLES[style] || STYLES.roast}`,
+    mode === 'opponent' ? `Reply style: ${STYLES[style] || STYLES.roast}` : '',
+    earlier,
     `What to do now: ${todo}`,
     `What you already said (do not repeat the jokes):\n${recent}`,
     `<activity>\n${activity.join('\n') || '(no new activity)'}\n</activity>`,
     mode === 'opponent' ? 'Keep it SHORT: one or two lines, the funniest part last.' : '',
     `Make every line funny and specific. Do not joke about food or drinks unless the viewer just mentioned them.`,
+    noQuestions ? NO_QUESTIONS : '',
     `Write ${mode === 'opponent' ? 'one or two lines' : `the next ${n} lines`} as the JSON object described in the rules.`
   ].filter(Boolean).join('\n\n');
 }
 
-module.exports = { buildSystemPrompt, buildTurnPrompt, STYLES, STYLE_IDS, OPPONENT_KINDS, moodText };
+module.exports = { buildSystemPrompt, buildTurnPrompt, STYLES, STYLE_IDS, OPPONENT_KINDS, moodText, NO_QUESTIONS };

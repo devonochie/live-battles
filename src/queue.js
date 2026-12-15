@@ -124,19 +124,22 @@ class EventQueue {
   }
 
   // Takes what the hosts should react to in their next turn.
-  nextTurn() {
+  // only: optional list like ['gifts', 'chats']. Only those kinds are taken, the rest stays waiting
+  // (the director modes use this, e.g. "Answer chat comments" must not eat the joiners).
+  nextTurn({ only = null } = {}) {
     const t = this.now();
     this.chats = this.chats.filter(c => t - c.time <= CHAT_STALE_MS);
     this.joins = this.joins.filter(j => t - j.time <= JOIN_STALE_MS);
+    const want = k => !only || only.includes(k);
 
     const taken = {
-      gifts: this.gifts.splice(0),
-      follows: this.follows.splice(0, TAKE.follows),
-      shares: this.shares.splice(0, TAKE.shares),
-      milestones: this.milestones.splice(0, TAKE.milestones),
+      gifts: want('gifts') ? this.gifts.splice(0) : [],
+      follows: want('follows') ? this.follows.splice(0, TAKE.follows) : [],
+      shares: want('shares') ? this.shares.splice(0, TAKE.shares) : [],
+      milestones: want('milestones') ? this.milestones.splice(0, TAKE.milestones) : [],
       // NEWEST comments first: when many are waiting, the oldest ones wait and expire
-      chats: this.chats.splice(-TAKE.chats),
-      joins: this.joins.splice(0)
+      chats: want('chats') ? this.chats.splice(-TAKE.chats) : [],
+      joins: want('joins') ? this.joins.splice(0) : []
     };
 
     const joinNames = taken.joins.map(j => j.name);
@@ -156,6 +159,21 @@ class EventQueue {
       !bundle.gifts.length && !bundle.follows.length && !bundle.shares.length &&
       !bundle.milestones.length && !bundle.chats.length && !joinNames.length;
     return bundle;
+  }
+
+  // Are there new joiners (not older than maxAgeMs) waiting?
+  hasFreshJoins(maxAgeMs) {
+    const t = this.now();
+    return this.joins.some(j => t - j.time <= maxAgeMs);
+  }
+
+  // Takes up to n joiner names that are not older than maxAgeMs. Older ones are dropped.
+  takeQuickJoins(n, maxAgeMs) {
+    const t = this.now();
+    const fresh = this.joins.filter(j => t - j.time <= maxAgeMs);
+    const taken = fresh.slice(0, n);
+    this.joins = fresh.slice(taken.length);
+    return taken.map(j => j.name);
   }
 
   // The AI failed: give everything back, in the original order, so it is not lost.

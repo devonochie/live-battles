@@ -92,7 +92,7 @@ input:focus,select:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 
 <section class="show-section" aria-label="Show controls"><div><div class="section-label show-label">SHOW CONTROLS <span id="showState">Not started</span></div><div class="show-buttons"><button type="button" class="btn soft" onclick="show('start')"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>Start show</button><button type="button" class="btn " onclick="show('pause')"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause</button><button type="button" class="btn " onclick="show('resume')"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>Resume</button><button type="button" class="btn danger" onclick="show('stop')"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>End show</button><button type="button" class="btn " onclick="clearQueue()">Clear queue</button></div></div><div class="topic-group"><div class="section-label">TOPIC FOR QUIET MOMENTS (OPTIONAL, USES THE AI)</div><form class="topic-form" onsubmit="event.preventDefault();setTopic()"><input id="topic" aria-label="Conversation topic" placeholder="What are we talking about?"><button type="button" class="btn " onclick="setTopic()"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>Set topic</button><button type="button" class="btn danger" onclick="show('cleartopic')">Clear topic</button></form></div></section>
 <section class="show-section" aria-label="Battle"><div class="battle-grid">
 <div class="battle-box"><div class="section-label">WHAT THE OPPONENT SAID</div><textarea id="oppText" placeholder="Type what the opponent said (or leave it empty and just press a button)"></textarea><div class="row"><button type="button" class="btn" onclick="opp('greeting')">Greeting</button><button type="button" class="btn" onclick="opp('insult')">Insult</button><button type="button" class="btn" onclick="opp('question')">Question about me</button><button type="button" class="btn" onclick="opp('challenge')">Challenge</button><button type="button" class="btn soft" onclick="opp('other')">Send as is</button></div>
-<div class="section-label" style="margin-top:18px">REPLY STYLE</div><div class="row"><button type="button" class="btn style" id="style-roast" onclick="battle('style',{style:'roast'})">Playful roast</button><button type="button" class="btn style" id="style-calm" onclick="battle('style',{style:'calm'})">Calm</button><button type="button" class="btn style" id="style-charming" onclick="battle('style',{style:'charming'})">Charming</button></div></div>
+<div class="section-label" style="margin-top:18px">OPPONENT REPLY STYLE (ONLY USED WHEN ANSWERING THE OPPONENT)</div><div class="row"><button type="button" class="btn style" id="style-roast" onclick="battle('style',{style:'roast'})">Playful roast</button><button type="button" class="btn style" id="style-calm" onclick="battle('style',{style:'calm'})">Calm</button><button type="button" class="btn style" id="style-charming" onclick="battle('style',{style:'charming'})">Charming</button></div></div>
 <div class="battle-box"><div class="section-label">SCORE AND STATE <span class="gapnow" id="gapNow"></span></div><div class="row" style="margin-top:0"><input type="number" id="gapInput" aria-label="Score gap" placeholder="Gap, e.g. -120" onkeydown="if(event.key==='Enter')setGap()"><button type="button" class="btn" onclick="setGap()">Set gap</button><button type="button" class="btn" onclick="nudge(-50)">-50</button><button type="button" class="btn" onclick="nudge(50)">+50</button></div>
 <div class="row"><button type="button" class="btn win" id="lead-winning" onclick="battle('lead',{lead:'winning'})">Winning</button><button type="button" class="btn lose" id="lead-losing" onclick="battle('lead',{lead:'losing'})">Losing</button><button type="button" class="btn" id="lead-tied" onclick="battle('lead',{lead:'tied'})">Tied</button><button type="button" class="btn" id="finalBtn" onclick="battle('final')">Last 30 seconds</button></div></div>
 <div class="battle-box"><div class="section-label">BATTLE TIMER</div><div class="row" style="margin-top:0"><div class="timer" id="timer">--:--</div><input type="number" id="minutes" value="5" min="1" max="60" style="width:80px" aria-label="Minutes"><span class="gapnow">minutes</span></div><div class="row"><button type="button" class="btn soft" onclick="startBattle()">Start battle</button><button type="button" class="btn danger" onclick="battle('stop')">End battle</button></div>
@@ -315,4 +315,119 @@ async function connect() {
   if (!j.ok) $('status').textContent = 'Error: ' + j.error;
   } catch { $('status').textContent = 'Connector server unavailable'; }
 }
+</script><script>
+// ---- DIRECTOR PANEL: the host keeps doing what you pick until you pick something else ----
+(() => {
+  const box = document.createElement('section');
+  box.className = 'show-section';
+  box.innerHTML = `
+  <div class="topic-group" style="max-width:none">
+    <div class="section-label">DIRECTOR: <span id="dNow">Start the show first</span></div>
+    <div class="section-label">KEEP DOING THIS UNTIL I CHANGE IT</div>
+    <div class="show-buttons" style="margin-bottom:10px">
+      <button type="button" class="btn" data-m="greet">Greet the chat</button>
+      <button type="button" class="btn" data-m="chat">Answer chat comments</button>
+      <button type="button" class="btn" data-m="opponent">Answer the opponent</button>
+      <button type="button" class="btn" data-m="talk">Talk about (type below)</button>
+      <button type="button" class="btn" data-m="free">Free talk to viewers</button>
+      <button type="button" class="btn danger" data-m="quiet">Stay quiet</button>
+      <button type="button" class="btn" data-m="auto">Normal auto show</button>
+    </div>
+    <div class="topic-form" style="margin-bottom:10px">
+      <input id="dName" placeholder="Viewer name (click a chat line)" maxlength="20" autocomplete="off">
+      <input id="dText" placeholder="Comment, words to say, or subject to talk about" maxlength="100" autocomplete="off">
+    </div>
+    <div class="show-buttons">
+      <button type="button" class="btn soft" data-o="reply">Answer this one comment</button>
+      <button type="button" class="btn soft" data-o="say">Say my exact words</button>
+      <select id="dGreet" aria-label="How often to greet" style="width:auto">
+        <option value="1">Greet every 1 minute</option>
+        <option value="3" selected>Greet every 3 minutes</option>
+        <option value="5">Greet every 5 minutes</option>
+        <option value="10">Greet every 10 minutes</option>
+        <option value="0">Greet only when I click</option>
+      </select>
+      <button type="button" class="btn" id="dJoin">Greet new joiners: OFF</button>
+      <button type="button" class="btn" id="dQuestions">Host asks questions: ON</button>
+    </div>
+  </div>`;
+  document.querySelector('.show-section').after(box);
+
+  const names = { greet: 'Greeting the chat', chat: 'Answering chat comments', opponent: 'Focused on the opponent',
+    talk: 'Talking about', free: 'Free talk', quiet: 'Quiet', auto: 'Normal auto show' };
+  let questions = true;
+  let joiners = false;
+  let picked = null; // the comment you clicked, so the AI does not answer it again after you did
+
+  // The whole command travels in the topic text, so it must stay short (the show reads "!cmd {json}").
+  const send = c => show('topic', { text: '!cmd ' + JSON.stringify(c) });
+  const paint = (mode, text) => {
+    $('dNow').textContent = (names[mode] || mode) + (mode === 'talk' && text ? ': ' + text : '');
+    box.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('primary', b.dataset.m === mode));
+  };
+  const paintJoin = () => {
+    $('dJoin').textContent = 'Greet new joiners: ' + (joiners ? 'ON' : 'OFF');
+    $('dJoin').classList.toggle('primary', joiners);
+  };
+  const paintQuestions = () => {
+    $('dQuestions').textContent = 'Host asks questions: ' + (questions ? 'ON' : 'OFF');
+    $('dQuestions').classList.toggle('primary', questions);
+  };
+
+  box.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
+    const mode = b.dataset.m;
+    const text = $('dText').value.trim();
+    if (mode === 'talk' && !text) { toast('Type the subject in the last box first'); return; }
+    const j = await send({ k: 'mode', m: mode, t: mode === 'talk' ? text : '' });
+    if (j && j.ok) {
+      paint(mode, text);
+      if (mode === 'talk') $('dText').value = '';
+      if (mode === 'opponent') $('oppText').focus();
+    }
+  });
+
+  box.querySelectorAll('[data-o]').forEach(b => b.onclick = async () => {
+    const text = $('dText').value.trim();
+    if (!text) { toast('Type something in the last box first'); return; }
+    const name = $('dName').value.trim();
+    const ref = picked && picked.name === name ? picked.ref : '';
+    const j = await send({ k: b.dataset.o, n: name, r: ref, t: text });
+    if (j && j.ok) { toast('Sent'); $('dText').value = ''; $('dName').value = ''; picked = null; }
+  });
+
+  $('dQuestions').onclick = async () => {
+    const j = await send({ k: 'questions', on: !questions });
+    if (j && j.ok) { questions = !questions; paintQuestions(); }
+  };
+  $('dJoin').onclick = async () => {
+    const j = await send({ k: 'joiners', on: !joiners });
+    if (j && j.ok) { joiners = !joiners; paintJoin(); }
+  };
+  $('dGreet').onchange = async () => {
+    const j = await send({ k: 'greetEvery', min: Number($('dGreet').value) });
+    if (j && j.ok) toast($('dGreet').selectedOptions[0].textContent);
+  };
+
+  $('chat').addEventListener('click', e => {
+    const line = e.target.closest('.item');
+    if (!line || !line.dataset.who) return;
+    const who = line.dataset.who;
+    const said = line.textContent.slice(who.length + 2).trim();
+    picked = { name: who.slice(0, 20), ref: said.slice(0, 24) };
+    $('dName').value = who.slice(0, 20);
+    $('dText').value = said.slice(0, 100);
+  });
+
+  es.addEventListener('message', e => {
+    const d = JSON.parse(e.data);
+    if (d.type !== 'showstate' || !d.mode) return;
+    if (d.running) paint(d.mode, d.modeText);
+    else $('dNow').textContent = 'Start the show first';
+    questions = d.questions !== false;
+    joiners = !!d.joinSwitch;
+    paintJoin();
+    paintQuestions();
+    if (typeof d.greetMin === 'number') $('dGreet').value = String(d.greetMin);
+  });
+})();
 </script></body></html>
