@@ -235,7 +235,7 @@ class Show {
     if (!c || typeof c !== 'object' || !this.running || this.closing) return false;
     const clean = (v, n) => String(v ?? '').trim().slice(0, n);
     const kind = c.k ?? c.kind;
-    const text = clean(c.t ?? c.text, 120);
+    const text = clean(c.t ?? c.text, 300);
 
     if (kind === 'questions') { this.questions = !!c.on; this._changed(false); return true; }
     if (kind === 'joiners') {
